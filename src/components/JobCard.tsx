@@ -17,6 +17,8 @@ const STATUS_LABELS: Record<RoleStatus, string> = {
   closed: 'Closed',
 };
 
+const WORKFLOW_STEPS: RoleStatus[] = ['live', 'applied', 'interviewing', 'closed'];
+
 function daysSince(dateStr: string): number {
   const diff = Date.now() - new Date(dateStr).getTime();
   return Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -37,11 +39,42 @@ interface JobCardProps {
   role: Role;
   onUpdate: (patch: Partial<Role>) => void;
   onMetricUpdate: (key: string, value: string) => void;
+  onPersist: (role: Role) => void;
 }
 
-export default function JobCard({ role, onUpdate, onMetricUpdate }: JobCardProps) {
+export default function JobCard({ role, onUpdate, onMetricUpdate, onPersist }: JobCardProps) {
   const [expanded, setExpanded] = useState(false);
   const days = daysSince(role.dateAdded);
+
+  function handleStatusStep(step: RoleStatus) {
+    onUpdate({ status: step });
+    onPersist({ ...role, status: step });
+  }
+
+  function handleStatusChange(status: RoleStatus) {
+    onUpdate({ status });
+    onPersist({ ...role, status });
+  }
+
+  function handleNotesChange(notes: string) {
+    onUpdate({ notes });
+    onPersist({ ...role, notes });
+  }
+
+  function handleMetricChange(key: string, value: string) {
+    onMetricUpdate(key, value);
+    const updatedMetrics = role.metrics.map((m) =>
+      m.key === key ? { ...m, value, filled: value.length > 0 } : m,
+    );
+    onPersist({ ...role, metrics: updatedMetrics });
+  }
+
+  function handleSubmittedChange(submitted: boolean) {
+    onUpdate({ submitted });
+    onPersist({ ...role, submitted });
+  }
+
+  const currentStepIdx = WORKFLOW_STEPS.indexOf(role.status);
 
   return (
     <div
@@ -53,8 +86,20 @@ export default function JobCard({ role, onUpdate, onMetricUpdate }: JobCardProps
       {/* Card header */}
       <div className="flex items-center justify-between p-4 gap-3">
         <div className="flex-1 min-w-0">
-          <h3 className="text-[15px] font-semibold text-[#e4e6ed] truncate">
+          <h3 className="text-[15px] font-semibold text-[#e4e6ed] truncate flex items-center gap-1.5">
             {role.company}
+            {role.url && (
+              <a
+                href={role.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="text-[#818cf8] hover:text-[#a5b4fc] transition-colors inline-flex items-center"
+                title={`Open ${role.company} posting`}
+              >
+                🔗
+              </a>
+            )}
           </h3>
           <p className="text-[13px] text-[#9ca3af] mt-0.5 truncate">
             {role.title}
@@ -78,6 +123,59 @@ export default function JobCard({ role, onUpdate, onMetricUpdate }: JobCardProps
           className="border-t border-[#2a2d38] px-4 pb-4"
           onClick={(e) => e.stopPropagation()}
         >
+          {/* Status workflow steps */}
+          <div className="mt-4">
+            <h4 className="text-[11px] font-semibold text-[#6b7280] uppercase tracking-wider mb-2.5">
+              Status
+            </h4>
+            <div className="flex items-center gap-1">
+              {WORKFLOW_STEPS.map((step, idx) => {
+                const isCurrent = step === role.status;
+                const isPast = currentStepIdx >= 0 && idx <= currentStepIdx;
+                const isClickable = currentStepIdx >= 0 && idx === currentStepIdx + 1;
+                return (
+                  <div key={step} className="flex items-center gap-1">
+                    <button
+                      onClick={() => {
+                        if (isClickable || (!isCurrent && !isPast)) handleStatusStep(step);
+                      }}
+                      className={`text-[11px] font-medium px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
+                        isCurrent
+                          ? 'bg-[#818cf8]/20 text-[#818cf8] border-[#818cf8]/40'
+                          : isPast
+                          ? 'bg-[#16181d] text-[#6b7280] border-[#2a2d38]'
+                          : isClickable
+                          ? 'bg-[#16181d] text-[#9ca3af] border-[#353849] hover:border-[#818cf8] hover:text-[#e4e6ed]'
+                          : 'bg-[#16181d] text-[#4b5563] border-[#2a2d38] cursor-default'
+                      }`}
+                      disabled={!isClickable && isPast}
+                    >
+                      {STATUS_LABELS[step]}
+                    </button>
+                    {idx < WORKFLOW_STEPS.length - 1 && (
+                      <span className="text-[#353849] text-xs">→</span>
+                    )}
+                  </div>
+                );
+              })}
+              {role.status === 'researching' && (
+                <span className="text-[11px] text-[#9ca3af] ml-2">(researching)</span>
+              )}
+            </div>
+            {/* Also keep select for flexible status changes */}
+            <select
+              value={role.status}
+              onChange={(e) => handleStatusChange(e.target.value as RoleStatus)}
+              className="mt-2 bg-[#16181d] border border-[#353849] rounded-md px-2.5 py-1.5 text-[13px] text-[#e4e6ed] outline-none cursor-pointer"
+            >
+              <option value="live">Live</option>
+              <option value="applied">Applied</option>
+              <option value="interviewing">Interviewing</option>
+              <option value="researching">Researching</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+
           {/* Metrics */}
           {role.metrics.length > 0 && (
             <div className="mt-4">
@@ -93,7 +191,7 @@ export default function JobCard({ role, onUpdate, onMetricUpdate }: JobCardProps
                     <input
                       type="text"
                       value={m.value}
-                      onChange={(e) => onMetricUpdate(m.key, e.target.value)}
+                      onChange={(e) => handleMetricChange(m.key, e.target.value)}
                       placeholder={m.filled ? '' : '—'}
                       className="flex-1 bg-[#16181d] border border-[#353849] rounded-md px-2.5 py-1.5 text-[13px] text-[#e4e6ed] outline-none font-mono placeholder:text-[#4b5563]"
                     />
@@ -110,32 +208,20 @@ export default function JobCard({ role, onUpdate, onMetricUpdate }: JobCardProps
             </h4>
             <textarea
               value={role.notes}
-              onChange={(e) => onUpdate({ notes: e.target.value })}
+              onChange={(e) => handleNotesChange(e.target.value)}
               rows={3}
               placeholder="Add notes..."
               className="w-full bg-[#16181d] border border-[#353849] rounded-md px-2.5 py-2 text-[13px] text-[#e4e6ed] outline-none resize-y font-sans placeholder:text-[#4b5563]"
             />
           </div>
 
-          {/* Status + Submitted row */}
-          <div className="flex items-center justify-between mt-3.5 gap-3 flex-wrap">
-            <select
-              value={role.status}
-              onChange={(e) => onUpdate({ status: e.target.value as RoleStatus })}
-              className="bg-[#16181d] border border-[#353849] rounded-md px-2.5 py-1.5 text-[13px] text-[#e4e6ed] outline-none cursor-pointer"
-            >
-              <option value="live">Live</option>
-              <option value="applied">Applied</option>
-              <option value="interviewing">Interviewing</option>
-              <option value="researching">Researching</option>
-              <option value="closed">Closed</option>
-            </select>
-
+          {/* Submitted row */}
+          <div className="flex items-center justify-end mt-3.5">
             <label className="flex items-center gap-2 text-[13px] text-[#9ca3af] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={role.submitted}
-                onChange={(e) => onUpdate({ submitted: e.target.checked })}
+                onChange={(e) => handleSubmittedChange(e.target.checked)}
                 className="accent-[#818cf8] w-4 h-4"
               />
               Submitted
