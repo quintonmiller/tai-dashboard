@@ -5,6 +5,7 @@ import AddRoleModal from './components/AddRoleModal';
 import FilterBar from './components/FilterBar';
 import NavBar from './components/NavBar';
 import TaskBoard from './components/TaskBoard';
+import SystemStatus from './components/SystemStatus';
 import type { SortMode } from './components/FilterBar';
 import type { Page } from './components/NavBar';
 
@@ -13,20 +14,26 @@ const API = 'http://localhost:3001/api/roles';
 function useHash(): [Page, (p: Page) => void] {
   const [page, setPage] = useState<Page>(() => {
     const h = window.location.hash;
-    return h === '#/tasks' ? 'tasks' : 'jobs';
+    if (h === '#/tasks') return 'tasks';
+    if (h === '#/system') return 'system';
+    return 'jobs';
   });
 
   useEffect(() => {
     function onHash() {
       const h = window.location.hash;
-      setPage(h === '#/tasks' ? 'tasks' : 'jobs');
+      if (h === '#/tasks') setPage('tasks');
+      else if (h === '#/system') setPage('system');
+      else setPage('jobs');
     }
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   const navigate = useCallback((p: Page) => {
-    window.location.hash = p === 'tasks' ? '#/tasks' : '#/jobs';
+    if (p === 'tasks') window.location.hash = '#/tasks';
+    else if (p === 'system') window.location.hash = '#/system';
+    else window.location.hash = '#/jobs';
   }, []);
 
   return [page, navigate];
@@ -210,7 +217,7 @@ export default function App() {
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 pb-16">
       <NavBar active={page} />
-      {page === 'tasks' ? <TaskBoard /> : <JobsPage />}
+      {page === 'tasks' ? <TaskBoard /> : page === 'system' ? <SystemStatus /> : <JobsPage />}
     </div>
   );
 }

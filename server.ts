@@ -10,6 +10,7 @@ const __dirname = path.dirname(__filename);
 
 const JOBS_PATH = path.join(__dirname, 'data', 'jobs.json');
 const TASKS_PATH = path.join(__dirname, 'data', 'tasks.json');
+const STATUS_PATH = path.join(__dirname, 'data', 'status.json');
 
 interface Role {
   id: string;
@@ -91,6 +92,13 @@ app.get('/api/tasks', (c) => {
   const raw = readFileSync(TASKS_PATH, 'utf-8');
   const data = JSON.parse(raw);
   return c.json(data.tasks);
+});
+
+// GET system status
+app.get('/api/status', (c) => {
+  const raw = readFileSync(STATUS_PATH, 'utf-8');
+  const data = JSON.parse(raw);
+  return c.json(data);
 });
 
 serve({ fetch: app.fetch, port: 3001 }, (info) => {

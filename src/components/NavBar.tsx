@@ -1,11 +1,18 @@
-type Page = 'jobs' | 'tasks';
+type Page = 'jobs' | 'tasks' | 'system';
 
 interface NavBarProps {
   active: Page;
 }
 
 function getHash(page: Page): string {
-  return page === 'jobs' ? '#/jobs' : '#/tasks';
+  switch (page) {
+    case 'jobs':
+      return '#/jobs';
+    case 'tasks':
+      return '#/tasks';
+    case 'system':
+      return '#/system';
+  }
 }
 
 export default function NavBar({ active }: NavBarProps) {
@@ -30,6 +37,16 @@ export default function NavBar({ active }: NavBarProps) {
         }`}
       >
         Tasks
+      </a>
+      <a
+        href={getHash('system')}
+        className={`text-sm font-medium px-4 py-3 border-b-2 transition-colors no-underline ${
+          active === 'system'
+            ? 'border-[#818cf8] text-[#e4e6ed]'
+            : 'border-transparent text-[#9ca3af] hover:text-[#e4e6ed]'
+        }`}
+      >
+        System
       </a>
     </nav>
   );
