@@ -9,6 +9,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const JOBS_PATH = path.join(__dirname, 'data', 'jobs.json');
+const TASKS_PATH = path.join(__dirname, 'data', 'tasks.json');
 
 interface Role {
   id: string;
@@ -83,6 +84,13 @@ app.post('/api/roles', async (c) => {
   roles.push(role);
   writeRoles(roles);
   return c.json(role, 201);
+});
+
+// GET all tasks
+app.get('/api/tasks', (c) => {
+  const raw = readFileSync(TASKS_PATH, 'utf-8');
+  const data = JSON.parse(raw);
+  return c.json(data.tasks);
 });
 
 serve({ fetch: app.fetch, port: 3001 }, (info) => {

@@ -1,13 +1,38 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { Role, RoleStatus } from './types';
 import JobCard from './components/JobCard';
 import AddRoleModal from './components/AddRoleModal';
 import FilterBar from './components/FilterBar';
+import NavBar from './components/NavBar';
+import TaskBoard from './components/TaskBoard';
 import type { SortMode } from './components/FilterBar';
+import type { Page } from './components/NavBar';
 
 const API = 'http://localhost:3001/api/roles';
 
-export default function App() {
+function useHash(): [Page, (p: Page) => void] {
+  const [page, setPage] = useState<Page>(() => {
+    const h = window.location.hash;
+    return h === '#/tasks' ? 'tasks' : 'jobs';
+  });
+
+  useEffect(() => {
+    function onHash() {
+      const h = window.location.hash;
+      setPage(h === '#/tasks' ? 'tasks' : 'jobs');
+    }
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const navigate = useCallback((p: Page) => {
+    window.location.hash = p === 'tasks' ? '#/tasks' : '#/jobs';
+  }, []);
+
+  return [page, navigate];
+}
+
+function JobsPage() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
@@ -93,7 +118,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="max-w-6xl mx-auto px-4 py-8 flex items-center justify-center min-h-screen">
+      <div className="flex items-center justify-center min-h-[60vh]">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-2 border-[#818cf8] border-t-transparent rounded-full animate-spin" />
           <span className="text-sm text-[#9ca3af]">Loading roles...</span>
@@ -103,7 +128,7 @@ export default function App() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 pb-16">
+    <>
       {/* Header */}
       <header className="mb-6">
         <div className="flex items-center justify-between">
@@ -175,6 +200,17 @@ export default function App() {
           {toast}
         </div>
       )}
+    </>
+  );
+}
+
+export default function App() {
+  const [page] = useHash();
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8 pb-16">
+      <NavBar active={page} />
+      {page === 'tasks' ? <TaskBoard /> : <JobsPage />}
     </div>
   );
 }

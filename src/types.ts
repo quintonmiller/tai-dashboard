@@ -19,3 +19,17 @@ export interface Role {
   metrics: Metric[];
   submitted: boolean;
 }
+
+export type TaskStatus = 'backlog' | 'in_progress' | 'blocked' | 'in_review' | 'done';
+
+export interface Task {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  tags: string[];
+  assignee: string | null;
+  blocked_reason: string | null;
+  project: string;
+  updated_at: string;
+  days_stale: number;
+}
