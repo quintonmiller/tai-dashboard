@@ -1,0 +1,92 @@
+{
+  "roles": [
+    {
+      "id": "airbnb",
+      "company": "Airbnb",
+      "title": "Staff Frontend Engineer, Client Data & Networking",
+      "url": "https://careers.airbnb.com/",
+      "status": "live",
+      "salary": "$204-255K",
+      "location": "Remote (US)",
+      "dateAdded": "2026-06-10",
+      "notes": "",
+      "metrics": [
+        { "key": "Brand Registry brands", "value": "700K+", "filled": true },
+        { "key": "Monthly active users", "value": "310M+", "filled": true },
+        { "key": "Revenue impact ($M)", "value": "", "filled": false },
+        { "key": "Team size", "value": "", "filled": false },
+        { "key": "Features launched", "value": "", "filled": false }
+      ],
+      "submitted": false
+    },
+    {
+      "id": "stripe",
+      "company": "Stripe",
+      "title": "Sr Staff Engineer, Dashboard",
+      "url": "https://stripe.com/jobs",
+      "status": "live",
+      "salary": "TBD",
+      "location": "Remote/Hybrid (US)",
+      "dateAdded": "2026-06-10",
+      "notes": "",
+      "metrics": [
+        { "key": "Revenue impact ($M)", "value": "", "filled": false },
+        { "key": "Team size", "value": "", "filled": false },
+        { "key": "Features launched", "value": "", "filled": false }
+      ],
+      "submitted": false
+    },
+    {
+      "id": "github",
+      "company": "GitHub",
+      "title": "Staff Engineer, Identity Platform",
+      "url": "https://github.com/about/careers",
+      "status": "live",
+      "salary": "TBD",
+      "location": "Remote (US)",
+      "dateAdded": "2026-06-12",
+      "notes": "",
+      "metrics": [],
+      "submitted": false
+    },
+    {
+      "id": "amazon-nyc",
+      "company": "Amazon",
+      "title": "Frontend Engineer II → NYC Transfer",
+      "url": "",
+      "status": "researching",
+      "salary": "~$200-300K (current band)",
+      "location": "New York, NY",
+      "dateAdded": "2026-06-10",
+      "notes": "Internal transfer — need to find NY team",
+      "metrics": [],
+      "submitted": false
+    },
+    {
+      "id": "notion",
+      "company": "Notion",
+      "title": "Staff Frontend Engineer",
+      "url": "https://www.notion.so/careers",
+      "status": "researching",
+      "salary": "TBD",
+      "location": "San Francisco / New York",
+      "dateAdded": "2026-06-10",
+      "notes": "",
+      "metrics": [],
+      "submitted": false
+    },
+    {
+      "id": "google",
+      "company": "Google",
+      "title": "Staff Software Engineer, Frontend",
+      "url": "https://careers.google.com/",
+      "status": "researching",
+      "salary": "TBD",
+      "location": "New York, NY",
+      "dateAdded": "2026-06-10",
+      "notes": "",
+      "metrics": [],
+      "submitted": false
+    }
+  ]
+}
