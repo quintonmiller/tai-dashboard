@@ -63,6 +63,17 @@ app.put('/api/roles/:id', async (c) => {
   return c.json(roles[idx]);
 });
 
+// DELETE a role
+app.delete('/api/roles/:id', (c) => {
+  const id = c.req.param('id');
+  const roles = readRoles();
+  const idx = roles.findIndex((r) => r.id === id);
+  if (idx === -1) return c.json({ error: 'Not found' }, 404);
+  const [removed] = roles.splice(idx, 1);
+  writeRoles(roles);
+  return c.json(removed);
+});
+
 // POST create a role
 app.post('/api/roles', async (c) => {
   const body = await c.req.json();

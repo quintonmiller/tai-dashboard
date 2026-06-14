@@ -18,12 +18,25 @@ export default function AddRoleModal({ open, onClose, onCreated }: AddRoleModalP
   const [location, setLocation] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<{ company?: string; title?: string }>({});
 
   if (!open) return null;
 
+  function handleClose() {
+    setErrors({});
+    onClose();
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!company.trim() || !title.trim()) return;
+    const errs: { company?: string; title?: string } = {};
+    if (!company.trim()) errs.company = 'Company is required';
+    if (!title.trim()) errs.title = 'Title is required';
+    if (Object.keys(errs).length > 0) {
+      setErrors(errs);
+      return;
+    }
+    setErrors({});
     setSubmitting(true);
     try {
       const res = await fetch(API, {
@@ -47,7 +60,7 @@ export default function AddRoleModal({ open, onClose, onCreated }: AddRoleModalP
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div
         className="bg-[#1a1d24] border border-[#353849] rounded-xl w-full max-w-lg mx-4 p-6 shadow-2xl"
@@ -55,26 +68,30 @@ export default function AddRoleModal({ open, onClose, onCreated }: AddRoleModalP
       >
         <h2 className="text-lg font-semibold text-[#e4e6ed] mb-4">Add Role</h2>
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="flex flex-col gap-1 text-xs text-[#9ca3af]">
               Company <span className="text-red-400">*</span>
               <input
                 type="text"
                 value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                required
-                className="bg-[#16181d] border border-[#353849] rounded-md px-2.5 py-1.5 text-[13px] text-[#e4e6ed] outline-none"
+                onChange={(e) => { setCompany(e.target.value); if (errors.company) setErrors((p) => ({ ...p, company: undefined })); }}
+                className={`bg-[#16181d] border rounded-md px-2.5 py-1.5 text-[13px] text-[#e4e6ed] outline-none ${errors.company ? 'border-red-800' : 'border-[#353849]'}`}
               />
+              {errors.company && (
+                <span className="text-red-400 text-[11px]">{errors.company}</span>
+              )}
             </label>
             <label className="flex flex-col gap-1 text-xs text-[#9ca3af]">
               Title <span className="text-red-400">*</span>
               <input
                 type="text"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-                className="bg-[#16181d] border border-[#353849] rounded-md px-2.5 py-1.5 text-[13px] text-[#e4e6ed] outline-none"
+                onChange={(e) => { setTitle(e.target.value); if (errors.title) setErrors((p) => ({ ...p, title: undefined })); }}
+                className={`bg-[#16181d] border rounded-md px-2.5 py-1.5 text-[13px] text-[#e4e6ed] outline-none ${errors.title ? 'border-red-800' : 'border-[#353849]'}`}
               />
+              {errors.title && (
+                <span className="text-red-400 text-[11px]">{errors.title}</span>
+              )}
             </label>
           </div>
           <label className="flex flex-col gap-1 text-xs text-[#9ca3af]">
@@ -86,7 +103,7 @@ export default function AddRoleModal({ open, onClose, onCreated }: AddRoleModalP
               className="bg-[#16181d] border border-[#353849] rounded-md px-2.5 py-1.5 text-[13px] text-[#e4e6ed] outline-none"
             />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="flex flex-col gap-1 text-xs text-[#9ca3af]">
               Status
               <select
@@ -132,14 +149,14 @@ export default function AddRoleModal({ open, onClose, onCreated }: AddRoleModalP
           <div className="flex justify-end gap-3 mt-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="text-[13px] text-[#9ca3af] hover:text-[#e4e6ed] px-4 py-2 rounded-lg transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={submitting || !company.trim() || !title.trim()}
+              disabled={submitting}
               className="bg-[#818cf8] hover:bg-[#6366f1] disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-[13px] px-5 py-2 rounded-lg transition-colors cursor-pointer"
             >
               {submitting ? 'Adding...' : 'Add Role'}

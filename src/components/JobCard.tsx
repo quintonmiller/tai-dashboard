@@ -40,9 +40,10 @@ interface JobCardProps {
   onUpdate: (patch: Partial<Role>) => void;
   onMetricUpdate: (key: string, value: string) => void;
   onPersist: (role: Role) => void;
+  onDelete?: () => void;
 }
 
-export default function JobCard({ role, onUpdate, onMetricUpdate, onPersist }: JobCardProps) {
+export default function JobCard({ role, onUpdate, onMetricUpdate, onPersist, onDelete }: JobCardProps) {
   const [expanded, setExpanded] = useState(false);
   const days = daysSince(role.dateAdded);
 
@@ -232,6 +233,21 @@ export default function JobCard({ role, onUpdate, onMetricUpdate, onPersist }: J
           <div className="text-xs text-[#6b7280] mt-3">
             Added {role.dateAdded} &middot; {days} days ago
           </div>
+
+          {/* Delete */}
+          {onDelete && (
+            <div className="mt-3.5 flex justify-end">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                }}
+                className="text-[11px] text-[#6b7280] hover:text-red-400 transition-colors cursor-pointer"
+              >
+                Delete role
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

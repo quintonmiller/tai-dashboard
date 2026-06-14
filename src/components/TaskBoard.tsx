@@ -1,11 +1,15 @@
 import { useState, useEffect } from 'react';
 import type { Task, TaskStatus } from '../types';
 import TaskCard from './TaskCard';
+import ErrorBanner from './ErrorBanner';
+import { TaskBoardSkeleton } from './LoadingSkeleton';
+import EmptyState from './EmptyState';
 
 const COLUMNS: { key: TaskStatus; label: string }[] = [
   { key: 'backlog', label: 'Backlog' },
   { key: 'in_progress', label: 'In Progress' },
   { key: 'blocked', label: 'Blocked' },
+  { key: 'in_review', label: 'In Review' },
   { key: 'done', label: 'Done' },
 ];
 
@@ -22,31 +26,56 @@ const API = 'http://localhost:3001/api/tasks';
 export default function TaskBoard() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  function fetchTasks() {
+    setLoading(true);
+    setError(null);
     fetch(API)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((data: Task[]) => {
         setTasks(data);
         setLoading(false);
       })
       .catch((err) => {
         console.error('Failed to fetch tasks', err);
+        setError(err.message);
         setLoading(false);
       });
+  }
+
+  useEffect(() => {
+    fetchTasks();
   }, []);
 
   if (loading) {
+    return <TaskBoardSkeleton />;
+  }
+
+  if (error) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-[#818cf8] border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm text-[#9ca3af]">Loading tasks...</span>
-        </div>
-      </div>
+      <ErrorBanner
+        message={`Cannot connect to API: ${error}`}
+        hint="Run: npm run api"
+        onRetry={fetchTasks}
+      />
     );
   }
 
+  const hasAny = tasks.length > 0;
+
+  if (!hasAny) {
+    return (
+      <EmptyState
+        icon="📋"
+        title="No tasks yet"
+        description="Tasks from the TAI agent will appear here."
+      />
+    );
+  }
   const grouped = tasks.reduce<Record<TaskStatus, Task[]>>(
     (acc, t) => {
       const key = t.status as TaskStatus;
@@ -59,7 +88,7 @@ export default function TaskBoard() {
   );
 
   return (
-    <div className="grid grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
       {COLUMNS.map((col) => {
         const items = grouped[col.key] || [];
         return (

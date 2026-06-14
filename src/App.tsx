@@ -2,6 +2,10 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Role, RoleStatus } from './types';
 import JobCard from './components/JobCard';
 import AddRoleModal from './components/AddRoleModal';
+import DeleteConfirmModal from './components/DeleteConfirmModal';
+import ErrorBanner from './components/ErrorBanner';
+import { JobsSkeleton } from './components/LoadingSkeleton';
+import EmptyState from './components/EmptyState';
 import FilterBar from './components/FilterBar';
 import NavBar from './components/NavBar';
 import TaskBoard from './components/TaskBoard';
@@ -42,22 +46,45 @@ function useHash(): [Page, (p: Page) => void] {
 function JobsPage() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [sort, setSort] = useState<SortMode>('newest');
   const [filter, setFilter] = useState<'all' | RoleStatus>('all');
+  const [deleteTarget, setDeleteTarget] = useState<Role | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [offline, setOffline] = useState(!navigator.onLine);
 
-  useEffect(() => {
+  function fetchRoles(showLoading = true) {
+    if (showLoading) setLoading(true);
+    setError(null);
     fetch(API)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((data: Role[]) => {
         setRoles(data);
         setLoading(false);
       })
       .catch((err) => {
         console.error('Failed to fetch roles', err);
+        setError(err.message);
         setLoading(false);
       });
+  }
+
+  useEffect(() => {
+    fetchRoles();
+
+    function onOnline() { setOffline(false); fetchRoles(false); }
+    function onOffline() { setOffline(true); }
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
   }, []);
 
   function updateRole(id: string, patch: Partial<Role>) {
@@ -105,6 +132,22 @@ function JobsPage() {
     setRoles((prev) => [...prev, role]);
   }
 
+  async function handleDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await fetch(`${API}/${deleteTarget.id}`, { method: 'DELETE' });
+      setRoles((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+      setToast('Role deleted');
+    } catch (err) {
+      console.error('Failed to delete role', err);
+      setToast('Delete failed');
+    }
+    setDeleting(false);
+    setDeleteTarget(null);
+    setTimeout(() => setToast(null), 2500);
+  }
+
   // Sort & filter
   const filtered = filter === 'all' ? roles : roles.filter((r) => r.status === filter);
 
@@ -125,12 +168,19 @@ function JobsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-[#818cf8] border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm text-[#9ca3af]">Loading roles...</span>
-        </div>
+      <div className="mt-4">
+        <JobsSkeleton />
       </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <ErrorBanner
+        message={`Cannot connect to API server on port 3001: ${error}`}
+        hint="Run: npm run api"
+        onRetry={() => fetchRoles()}
+      />
     );
   }
 
@@ -167,9 +217,12 @@ function JobsPage() {
 
       {/* Role grid */}
       {sorted.length === 0 ? (
-        <div className="text-center py-16 text-[#6b7280] text-sm">
-          No roles match the current filter.
-        </div>
+        <EmptyState
+          icon="📋"
+          title={filter === 'all' ? 'No roles yet' : `No "${filter}" roles`}
+          description={filter === 'all' ? 'Add your first role to get started.' : 'Try changing the filter.'}
+          action={filter === 'all' ? { label: 'Add Role', onClick: () => setShowModal(true) } : undefined}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {sorted.map((role) => (
@@ -179,6 +232,7 @@ function JobsPage() {
               onUpdate={(patch) => updateRole(role.id, patch)}
               onMetricUpdate={(key, value) => updateMetric(role.id, key, value)}
               onPersist={persistRole}
+              onDelete={() => setDeleteTarget(role)}
             />
           ))}
         </div>
@@ -207,6 +261,24 @@ function JobsPage() {
           {toast}
         </div>
       )}
+
+      {/* Offline indicator */}
+      {offline && (
+        <div className="fixed bottom-6 right-6 bg-yellow-900/30 border border-yellow-800/40 text-yellow-400 text-xs px-3 py-1.5 rounded-full flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-yellow-400" />
+          Offline — changes saved locally
+        </div>
+      )}
+
+      {/* Delete confirmation */}
+      <DeleteConfirmModal
+        open={deleteTarget !== null}
+        company={deleteTarget?.company ?? ''}
+        title={deleteTarget?.title ?? ''}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+        deleting={deleting}
+      />
     </>
   );
 }

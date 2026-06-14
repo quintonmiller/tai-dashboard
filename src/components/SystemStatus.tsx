@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import ErrorBanner from './ErrorBanner';
+import { SystemStatusSkeleton } from './LoadingSkeleton';
 
 interface StatusAgent {
   name: string;
@@ -85,21 +87,16 @@ export default function SystemStatus() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-[#818cf8] border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm text-[#9ca3af]">Loading system status...</span>
-        </div>
-      </div>
-    );
+    return <SystemStatusSkeleton />;
   }
 
   if (error || !data) {
     return (
-      <div className="text-center py-16 text-[#6b7280] text-sm">
-        Failed to load system status: {error || 'Unknown error'}
-      </div>
+      <ErrorBanner
+        message={`Failed to load system status: ${error || 'Unknown error'}`}
+        hint="Run: npm run api"
+        onRetry={() => window.location.reload()}
+      />
     );
   }
 
@@ -154,7 +151,7 @@ export default function SystemStatus() {
       </div>
 
       {/* System stats row */}
-      <div className="grid grid-cols-3 gap-4 mb-5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
         <div className="bg-[#1a1d24] border border-[#2a2d38] rounded-lg p-4">
           <div className="text-xs text-[#9ca3af] uppercase tracking-wider mb-2">CPU</div>
           <div className="text-2xl font-bold text-[#e4e6ed]">
@@ -188,7 +185,7 @@ export default function SystemStatus() {
 
       {/* Services grid */}
       <h2 className="text-base font-semibold text-[#e4e6ed] mb-3">Services</h2>
-      <div className="grid grid-cols-2 gap-3 mb-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
         {services.map((svc) => (
           <div
             key={svc.name}
