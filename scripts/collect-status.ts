@@ -30,7 +30,7 @@ function checkPort(port: number): Promise<boolean> {
   });
 }
 
-async function collectStatus(): Promise<void> {
+export async function collectStatus(): Promise<void> {
   // Read existing data
   const raw = readFileSync(STATUS_PATH, 'utf-8');
   const data = JSON.parse(raw);
@@ -97,7 +97,11 @@ async function collectStatus(): Promise<void> {
   console.log('Status collected at', data.updated_at);
 }
 
-collectStatus().catch((err) => {
-  console.error('Failed to collect status:', err);
-  process.exit(1);
-});
+// Only auto-run when executed directly (not imported)
+const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/^.*[\\/]/, ''));
+if (isMain || process.argv[1]?.includes('collect-status')) {
+  collectStatus().catch((err) => {
+    console.error('Failed to collect status:', err);
+    process.exit(1);
+  });
+}

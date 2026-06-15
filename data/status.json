@@ -1,0 +1,22 @@
+{
+  "agent": {
+    "name": "TAI Agent",
+    "version": "0.1.0",
+    "status": "running",
+    "uptime_hours": 0
+  },
+  "system": {
+    "hostname": "unknown",
+    "cpu_percent": 0,
+    "memory_used_gb": 0,
+    "disk_free_gb": 0
+  },
+  "services": [
+    { "name": "API Server", "status": "stopped", "port": 3001 },
+    { "name": "Ollama", "status": "stopped", "port": 11434 },
+    { "name": "PostgreSQL", "status": "stopped", "port": 5432 },
+    { "name": "Redis", "status": "stopped", "port": 6379 }
+  ],
+  "recent_activity": [],
+  "updated_at": ""
+}
