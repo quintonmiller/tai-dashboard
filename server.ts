@@ -4,6 +4,7 @@ import { cors } from 'hono/cors';
 import { readFileSync, writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { collectStatus } from './scripts/collect-status.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,6 +12,18 @@ const __dirname = path.dirname(__filename);
 const JOBS_PATH = path.join(__dirname, 'data', 'jobs.json');
 const TASKS_PATH = path.join(__dirname, 'data', 'tasks.json');
 const STATUS_PATH = path.join(__dirname, 'data', 'status.json');
+
+let lastRefreshed = 0;
+
+async function refreshStatus(): Promise<void> {
+  try {
+    await collectStatus();
+    lastRefreshed = Date.now();
+    console.log('[status] refreshed at', new Date(lastRefreshed).toISOString());
+  } catch (err) {
+    console.error('[status] refresh failed:', err);
+  }
+}
 
 interface Role {
   id: string;
@@ -98,8 +111,19 @@ app.get('/api/tasks', (c) => {
 app.get('/api/status', (c) => {
   const raw = readFileSync(STATUS_PATH, 'utf-8');
   const data = JSON.parse(raw);
-  return c.json(data);
+  return c.json({ ...data, last_refreshed: lastRefreshed });
 });
+
+// POST refresh system status on demand
+app.get('/api/status/refresh', async (c) => {
+  await refreshStatus();
+  const raw = readFileSync(STATUS_PATH, 'utf-8');
+  const data = JSON.parse(raw);
+  return c.json({ ...data, last_refreshed: lastRefreshed });
+});
+
+// Auto-refresh status every 60 seconds
+setInterval(refreshStatus, 60_000);
 
 serve({ fetch: app.fetch, port: 3001 }, (info) => {
   console.log(`API server running on http://localhost:${info.port}`);

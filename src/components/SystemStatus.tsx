@@ -31,6 +31,7 @@ interface StatusData {
   services: StatusService[];
   recent_activity: StatusActivity[];
   updated_at: string;
+  last_refreshed: number;
 }
 
 const API = 'http://localhost:3001/api/status';
@@ -66,8 +67,10 @@ export default function SystemStatus() {
   const [data, setData] = useState<StatusData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [ageSec, setAgeSec] = useState(0);
 
-  useEffect(() => {
+  function loadStatus() {
     fetch(API)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -82,7 +85,40 @@ export default function SystemStatus() {
         setError(err.message);
         setLoading(false);
       });
+  }
+
+  function handleRefresh() {
+    setRefreshing(true);
+    fetch(API + '/refresh')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((json: StatusData) => {
+        setData(json);
+        setRefreshing(false);
+      })
+      .catch((err) => {
+        console.error('Failed to refresh status', err);
+        setRefreshing(false);
+      });
+  }
+
+  // Initial load
+  useEffect(() => {
+    loadStatus();
   }, []);
+
+  // Track age of last refresh
+  useEffect(() => {
+    if (!data?.last_refreshed) return;
+    function tick() {
+      setAgeSec(Math.floor((Date.now() - data!.last_refreshed) / 1000));
+    }
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [data?.last_refreshed]);
 
   if (loading) {
     return (
@@ -108,13 +144,24 @@ export default function SystemStatus() {
   return (
     <>
       {/* Page header */}
-      <header className="mb-6">
-        <h1 className="text-[28px] font-bold text-[#e4e6ed] tracking-tight">
-          System Status
-        </h1>
-        <p className="text-sm text-[#9ca3af] mt-1">
-          Last checked: {formatTime(updated_at)}
-        </p>
+      <header className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-[28px] font-bold text-[#e4e6ed] tracking-tight">
+            System Status
+          </h1>
+          <p className="text-sm text-[#9ca3af] mt-1">
+            {data.last_refreshed
+              ? `Last refreshed: ${ageSec}s ago`
+              : `Last checked: ${formatTime(updated_at)}`}
+          </p>
+        </div>
+        <button
+          onClick={handleRefresh}
+          disabled={refreshing}
+          className="bg-[#818cf8] hover:bg-[#6366f1] disabled:opacity-50 text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors cursor-pointer"
+        >
+          {refreshing ? 'Refreshing...' : 'Refresh'}
+        </button>
       </header>
 
       {/* Agent card */}
